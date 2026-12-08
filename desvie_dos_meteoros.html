@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desvie dos Meteoros</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;background:#0b0c10;color:#fff;font-family:Segoe UI,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+h1{margin-bottom:10px;color:#66fcf1;text-transform:uppercase;letter-spacing:2px;text-align:center}
+#painel{display:flex;justify-content:space-between;width:min(400px,94vw);margin-bottom:10px;font-size:18px;font-weight:bold}
+canvas{background:#1f2833;border:3px solid #45a29e;border-radius:8px;box-shadow:0 0 20px #66fcf133;width:min(400px,94vw);height:auto;touch-action:none}
+#instrucoes{margin-top:12px;font-size:14px;color:#c5c6c7;text-align:center}
+#gameover{position:fixed;inset:0;background:#0b0c10dd;display:none;align-items:center;justify-content:center}
+#caixa{background:#151b22;padding:30px;border:2px solid #ff4b5c;border-radius:12px;text-align:center}
+h2{color:#ff4b5c;font-size:32px;margin-bottom:10px}
+button{margin-top:15px;padding:10px 25px;font-size:16px;font-weight:bold;background:#66fcf1;color:#0b0c10;border:0;border-radius:5px;cursor:pointer}
+#mobile{display:flex;gap:28px;margin-top:10px}
+#mobile button{margin:0;width:76px;height:48px;font-size:23px}
+</style>
+</head>
+<body>
+<h1>Desvie dos Meteoros</h1>
+<div id="painel"><span>Pontos: <span id="pontos">0</span></span><span>Recorde: <span id="recorde">0</span></span></div>
+<canvas id="jogo" width="400" height="600"></canvas>
+<div id="instrucoes">Use ← → ou A / D para mover a nave. Desvie dos meteoros!</div>
+<div id="mobile"><button id="esq">⬅️</button><button id="dir">➡️</button></div>
+<div id="gameover"><div id="caixa"><h2>FIM DE JOGO!</h2><p>Sua pontuação: <strong id="final">0</strong></p><button id="restart">Jogar novamente</button></div></div>
+<script>
+const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('pontos'),recordEl=document.getElementById('recorde');
+let record=Number(localStorage.getItem('recordeMeteoros')||0),score=0,active=true,baseSpeed=3.5,meteors=[],lastSpawn=0;
+recordEl.textContent=record;
+const player={x:180,y:530,w:40,h:40,speed:6,left:false,right:false};
+function key(e,on){if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')player.left=on;if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')player.right=on}
+addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
+function hold(id,dir){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();player[dir]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>player[dir]=false))}
+hold('esq','left');hold('dir','right');
+function spawn(){let s=22+Math.random()*28;meteors.push({x:Math.random()*(400-s),y:-s,s,v:baseSpeed+Math.random()*1.8})}
+function drawPlayer(){ctx.fillStyle='#66fcf1';ctx.beginPath();ctx.moveTo(player.x+20,player.y);ctx.lineTo(player.x,player.y+40);ctx.lineTo(player.x+40,player.y+40);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(player.x+17,player.y+25,6,9)}
+function endGame(){active=false;record=Math.max(record,score);localStorage.setItem('recordeMeteoros',record);recordEl.textContent=record;document.getElementById('final').textContent=score;document.getElementById('gameover').style.display='flex'}
+function frame(t){if(!active)return;ctx.clearRect(0,0,400,600);
+if(player.left)player.x=Math.max(0,player.x-player.speed);if(player.right)player.x=Math.min(360,player.x+player.speed);
+drawPlayer();
+for(let i=meteors.length-1;i>=0;i--){let m=meteors[i];m.y+=m.v;ctx.fillStyle='#ff4b5c';ctx.beginPath();ctx.arc(m.x+m.s/2,m.y+m.s/2,m.s/2,0,Math.PI*2);ctx.fill();
+if(player.x+5<m.x+m.s-5&&player.x+35>m.x+5&&player.y+5<m.y+m.s-5&&player.y+35>m.y+5){endGame();return}
+if(m.y>600){meteors.splice(i,1);score++;scoreEl.textContent=score;if(score%10===0)baseSpeed+=.4}}
+if(t-lastSpawn>720){spawn();lastSpawn=t}requestAnimationFrame(frame)}
+document.getElementById('restart').onclick=()=>{score=0;baseSpeed=3.5;meteors=[];player.x=180;player.left=player.right=false;scoreEl.textContent=0;document.getElementById('gameover').style.display='none';active=true;lastSpawn=0;requestAnimationFrame(frame)};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
